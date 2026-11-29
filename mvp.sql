@@ -1,0 +1,28 @@
+-- Run in the existing Supabase project. Replace the email before running.
+begin;
+create table if not exists public.social_mvp_admins (id uuid primary key references auth.users(id) on delete cascade);
+alter table public.social_mvp_admins enable row level security;
+revoke all on public.social_mvp_admins from anon, authenticated;
+insert into public.social_mvp_admins select id from auth.users where lower(email)=lower('REPLACE_WITH_YOUR_EMAIL') on conflict do nothing;
+do $$ begin if not exists(select 1 from public.social_mvp_admins) then raise exception 'Replace REPLACE_WITH_YOUR_EMAIL with your existing account email'; end if; end $$;
+create or replace function public.social_mvp_is_admin() returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.social_mvp_admins where id=auth.uid()) $$;
+revoke all on function public.social_mvp_is_admin() from public;
+grant execute on function public.social_mvp_is_admin() to authenticated;
+create table if not exists public.social_mvp_feedback (owner uuid primary key references auth.users(id) on delete cascade, satisfaction int not null check(satisfaction between 1 and 5), recommendation int not null check(recommendation between 1 and 5), liked text check(length(liked)<=2000), disliked text check(length(disliked)<=2000), missing text check(length(missing)<=2000), submitted_at timestamptz not null default now());
+create table if not exists public.social_mvp_events (owner uuid references auth.users(id) on delete cascade, event text not null check(event in ('visit','profile','journal_created','memory_created','memory_public','explore','save_page','save_product')), day date not null default (now() at time zone 'UTC')::date, primary key(owner,event,day));
+alter table public.social_mvp_feedback enable row level security;
+alter table public.social_mvp_events enable row level security;
+revoke all on public.social_mvp_feedback, public.social_mvp_events from anon, authenticated;
+grant select,insert,update on public.social_mvp_feedback to authenticated;
+grant select,insert on public.social_mvp_events to authenticated;
+drop policy if exists mvp_feedback_read on public.social_mvp_feedback;
+create policy mvp_feedback_read on public.social_mvp_feedback for select to authenticated using(owner=auth.uid() or public.social_mvp_is_admin());
+drop policy if exists mvp_feedback_insert on public.social_mvp_feedback;
+create policy mvp_feedback_insert on public.social_mvp_feedback for insert to authenticated with check(owner=auth.uid());
+drop policy if exists mvp_feedback_update on public.social_mvp_feedback;
+create policy mvp_feedback_update on public.social_mvp_feedback for update to authenticated using(owner=auth.uid()) with check(owner=auth.uid());
+drop policy if exists mvp_events_read on public.social_mvp_events;
+create policy mvp_events_read on public.social_mvp_events for select to authenticated using(owner=auth.uid() or public.social_mvp_is_admin());
+drop policy if exists mvp_events_insert on public.social_mvp_events;
+create policy mvp_events_insert on public.social_mvp_events for insert to authenticated with check(owner=auth.uid() and day=(now() at time zone 'UTC')::date);
+commit;
