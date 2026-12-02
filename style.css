@@ -32,11 +32,9 @@ body.immersive-route{height:100dvh;display:flex;flex-direction:column;overflow:h
 /* Continuous mobile memory layout and editorial desktop collage. */
 .mobile-memory-heading,.compact-memory{display:none}
 @media(min-width:701px){
- .detail .photos{columns:2;column-gap:16px}
- .detail .photos .photo-open{margin:0 0 16px;break-inside:avoid;display:inline-block;vertical-align:top}
- .detail .photos .photo-open:nth-child(4n+2){width:83%;margin-left:17%}
- .detail .photos .photo-open:nth-child(4n+3){width:88%}
- .detail .photos .photo-open img{height:auto;max-height:none;object-fit:contain;margin:0}
+ .detail .photos{columns:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+ .detail .photos .photo-open{display:block;width:100%;min-width:0;margin:0;padding:0;aspect-ratio:4/3;overflow:hidden}
+ .detail .photos .photo-open img{display:block;width:100%;height:100%;max-height:none;object-fit:cover;margin:0}
  .feed-slide{content-visibility:auto;contain-intrinsic-size:auto 700px}
  .detail .hero .physical-book:before{box-shadow:0 6px 9px #0002}
 }
